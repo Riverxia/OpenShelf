@@ -128,3 +128,22 @@ extension BoardTests {
       LauncherEntry.thunderstorm("a&b")?.absoluteString, "droppy://thunderstorm/search?query=a%26b")
   }
 }
+
+extension BoardTests {
+  func testNamedArguments() throws {
+    let json =
+      #"{"name":"Language","text":"{argument name=\"Language\" default=\"en\" options=\"en, fr\"} {argument name=\"Language\"} {query}"}"#
+    let item = try JSONDecoder().decode(LauncherEntry.self, from: Data(json.utf8))
+    var count = 0
+    let value = item.expand("hello") { name, fallback, choices in
+      count += 1
+      XCTAssertEqual(name, "Language")
+      XCTAssertEqual(fallback, "en")
+      XCTAssertEqual(choices, ["en", "fr"])
+      return "fr"
+    }
+    XCTAssertEqual(count, 1)
+    XCTAssertEqual(value, "fr fr hello")
+    XCTAssertNil(item.expand("hi") { _, _, _ in nil })
+  }
+}

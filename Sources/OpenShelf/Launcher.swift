@@ -66,10 +66,26 @@ struct Launcher: View {
     }
   }
 
+  func prompt(_ name: String, _ fallback: String, _ choices: [String]) -> String? {
+    let alert = NSAlert()
+    alert.messageText = name.isEmpty ? "Enter an argument" : String(name.prefix(100))
+    let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+    field.stringValue = fallback
+    let menu = NSPopUpButton(frame: field.frame)
+    menu.addItems(withTitles: choices)
+    menu.selectItem(withTitle: fallback)
+    alert.accessoryView = choices.isEmpty ? field : menu
+    alert.window.initialFirstResponder = alert.accessoryView
+    alert.addButton(withTitle: "Continue")
+    alert.addButton(withTitle: "Cancel")
+    guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+    return choices.isEmpty ? field.stringValue : menu.titleOfSelectedItem
+  }
+
   func open(_ item: LauncherEntry) {
     let argument =
       query.split(separator: " ", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-    if let text = item.text {
+    if item.text != nil {
       if item.confirmsBeforeInserting == true {
         let alert = NSAlert()
         alert.messageText = "Copy this snippet to the clipboard?"
@@ -78,15 +94,11 @@ struct Launcher: View {
         alert.addButton(withTitle: "Copy")
         guard alert.runModal() == .alertSecondButtonReturn else { return }
       }
-      let value = text.replacingOccurrences(of: "{argument}", with: argument)
-      if value.contains("{argument ") {
-        model.error = "Use Thunderstorm for named arguments."
-        return
-      }
+      guard let value = item.expand(argument, ask: prompt) else { return }
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(value, forType: .string)
       model.error = "Copied " + item.name
-    } else if let url = item.destination(argument) {
+    } else if let url = item.destination(argument, ask: prompt) {
       let alert = NSAlert()
       alert.messageText = "Open this quicklink?"
       alert.informativeText = url.absoluteString

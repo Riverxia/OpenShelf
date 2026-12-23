@@ -1,5 +1,7 @@
 # OpenShelf
 
+yes this is vibe coded, ft. rea, gg at least i admit to slop
+
 OpenShelf is an independent SwiftUI and AppKit menu bar utility for macOS 13 and later. It aims to support workflows and data from Droppy. This early build has partial compatibility.
 
 ## Build on a Mac
@@ -45,7 +47,7 @@ Apache-2.0. See [LICENSE](LICENSE).
 
 ## Thunderstorm and Control
 
-Open Search with Shift–Option–Command–Space or the menu bar. The local launcher searches installed apps, shelf items and OpenShelf pages. It also reads enabled entries in `~/Library/Application Support/Droppy/Thunderstorm/quicklinks.json` and `snippets.json` without modifying those files. Use the ellipsis menu to select a different folder for this session. Type a keyword followed by an argument. Quicklinks support HTTP(S) and simple `{argument}` or `{query}` substitution. Snippets copy plain text. Advanced templates, global snippet expansion and Raycast extensions need the full launcher.
+Open Search with Shift–Option–Command–Space or the menu bar. The local launcher searches installed apps, shelf items and OpenShelf pages. It also reads enabled entries in `~/Library/Application Support/Droppy/Thunderstorm/quicklinks.json` and `snippets.json` without modifying those files. Use the ellipsis menu to select a different folder for this session. Type a keyword followed by an argument. Quicklinks support HTTP(S) and named and unnamed arguments, option lists, defaults, dates, times and UUIDs. Snippets copy plain text. Advanced templates, global snippet expansion and Raycast extensions need the full launcher.
 
 The Thunderstorm button sends the current query to Droppy via its search URL scheme. This requires an installed version with Thunderstorm. No Thunderstorm source is bundled. See the [upstream snapshot](https://gitlab.com/droppyformac1/thunderstorm).
 
