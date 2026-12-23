@@ -1,0 +1,13 @@
+name: Swift
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - if: runner.os == 'macOS'
+        run: ./build.sh
