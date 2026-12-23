@@ -7,7 +7,11 @@ struct ShelfApp: App {
   @NSApplicationDelegateAdaptor(Delegate.self) var delegate
   var body: some Scene {
     MenuBarExtra("OpenShelf", systemImage: "tray.2.fill") {
-      Button("Show Shelf") { delegate.show() }
+      Button("Show Shelf") {
+        delegate.model.page = 0
+        delegate.show()
+      }
+      Button("Launcher   ⇧⌥⌘Space") { delegate.launcher() }
       Button("Floating Basket") { delegate.show(basket: true) }
       Button("Quit OpenShelf") { NSApp.terminate(nil) }
     }
@@ -24,6 +28,11 @@ final class Panel: NSPanel {
   var basket: Panel?
   var shake = Shake()
   var monitor: Any?
+  var shortcut: Shortcut?
+  func launcher() {
+    model.page = 7
+    show()
+  }
   var hoverTimer: Timer?
   var entered: Date?
   var outside: Date?
@@ -78,6 +87,7 @@ final class Panel: NSPanel {
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.setActivationPolicy(.accessory)
+    shortcut = Shortcut { [weak self] in self?.launcher() }
     UserDefaults.standard.register(defaults: [
       "shelfEnabled": true, "showOnHover": true, "showOnHoverDelay": 0.3, "autoCollapseDelay": 0.8,
       "protectOriginals": true, "clipboardHistoryLimit": 50, "clipboardRejectDuplicates": true,

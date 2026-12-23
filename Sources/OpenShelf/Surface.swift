@@ -29,7 +29,7 @@ struct Surface: View {
         Picker("", selection: $model.page) {
           ForEach(
             Array(
-              ["Shelf", "Clipboard", "Notes", "Focus", "Droplets", "Settings", "Control"]
+              ["Shelf", "Clipboard", "Notes", "Focus", "Droplets", "Settings", "Control", "Search"]
                 .enumerated()),
             id: \.offset
           ) {
@@ -45,6 +45,7 @@ struct Surface: View {
         case 3: focus
         case 4: ExtensionLibrary(model: model) { choose(manifest: true) }
         case 6: Dashboard(model: model)
+        case 7: Launcher(model: model)
         default: settings
         }
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,7 +57,7 @@ struct Surface: View {
       }
     }
     .padding(16).padding(.top, 18)
-    .frame(width: floating ? 360 : 580, height: floating ? 275 : 350)
+    .frame(width: floating ? 360 : 700, height: floating ? 275 : 410)
     .background(.ultraThickMaterial)
     .overlay(
       RoundedRectangle(cornerRadius: 12).stroke(hovering ? Color.accentColor : .clear, lineWidth: 4)

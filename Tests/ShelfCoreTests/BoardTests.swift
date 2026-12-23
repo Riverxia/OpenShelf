@@ -109,3 +109,22 @@ extension BoardTests {
     XCTAssertNil(item.companion)
   }
 }
+
+extension BoardTests {
+  func testThunderstormLibrary() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: file) }
+    try Data(
+      #"[{"name":"Example","link":"https://example.org/search?q={argument}","keyword":"ex"},{"name":"Off","text":"private","isEnabled":false},{"name":"Hi","text":"Hello"},{"name":"App","link":"file:///tmp/a"}]"#
+        .utf8
+    ).write(to: file)
+    let rows = try LauncherEntry.read(file)
+    XCTAssertEqual(rows.count, 3)
+    XCTAssertTrue(rows[0].matches("ex a b"))
+    XCTAssertEqual(rows[0].destination("a&b")?.absoluteString, "https://example.org/search?q=a%26b")
+    XCTAssertEqual(rows[1].text, "Hello")
+    XCTAssertNil(rows[2].destination(""))
+    XCTAssertEqual(
+      LauncherEntry.thunderstorm("a&b")?.absoluteString, "droppy://thunderstorm/search?query=a%26b")
+  }
+}

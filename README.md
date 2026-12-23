@@ -42,3 +42,11 @@ Use disposable files to check Finder drag and drop on both architectures. Verify
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+## Thunderstorm and Control
+
+Open Search with Shift–Option–Command–Space or the menu bar. The local launcher searches installed apps, shelf items and OpenShelf pages. It also reads enabled entries in `~/Library/Application Support/Droppy/Thunderstorm/quicklinks.json` and `snippets.json` without modifying those files. Use the ellipsis menu to select a different folder for this session. Type a keyword followed by an argument. Quicklinks support HTTP(S) and simple `{argument}` or `{query}` substitution. Snippets copy plain text. Advanced templates, global snippet expansion and Raycast extensions need the full launcher.
+
+The Thunderstorm button sends the current query to Droppy via its search URL scheme. This requires an installed version with Thunderstorm. No Thunderstorm source is bundled. See the [upstream snapshot](https://gitlab.com/droppyformac1/thunderstorm).
+
+Control shows free disk space and a clock, with system volume, emoji, capture and focus actions. Connect to a running Music or Spotify player to request playback control through macOS Automation.
