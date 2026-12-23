@@ -23,9 +23,15 @@ The script creates a local ad hoc signed app and checks for both Apple Silicon a
 
 ## Compatibility
 
-Settings can read the installed `iordv.Droppy` preferences domain or a JSON or plist file. The importer recognizes autoRemove, protectOriginals, clipboardHistoryLimit (1–500), clipboardRejectDuplicates and clipboardEnabled. Import can disable clipboard monitoring. Turning it on requires manual opt-in. Settings migration is one-way and has only been tested with synthetic data.
+Settings can read the installed `iordv.Droppy` preferences domain or a JSON or plist file. The importer recognizes shelfEnabled, showOnHover, showOnHoverDelay, autoCollapseDelay, enableHoverHaptic, basketAutoHideDelay, autoRemove, protectOriginals, clipboardHistoryLimit (1–500), clipboardRejectDuplicates and clipboardEnabled. Import can disable clipboard monitoring. Turning it on requires manual opt-in. OpenShelf exports the supported preferences as JSON. Migration from Droppy is one-way and has only been tested with synthetic data.
 
-Droplets accepts a .droplet bundle, a folder containing droplet.json or a standalone manifest. It catalogs identity, version, summary and capabilities. It does not execute native DroppyKit code. Real-world manifest variants, Droppy settings exports and native plug-in support still need work.
+## Native extensions
+
+Import a .droplet folder or droplet.json from the Droplets tab. The library stores the local path and metadata. Importing never starts an executable. **Open in Droppy** asks the installed Droppy app to open the corresponding Droplet page using its URL scheme. Install and enable DroppyKit plug-ins in Droppy. OpenShelf cannot independently load unmodified DroppyKit binaries.
+
+For independent native execution, run `./Examples/Clock/build.sh` on macOS and import `.build/Clock.droplet`. Choose Run to launch the interactive world clock. Show and Quit manage the separate process.
+
+An OpenShelf-compatible bundle contains `Contents/Resources/droplet.json` (string id, name and version) and `Contents/Applications/OpenShelf.app` with a matching bundle identifier. A developer can ship this companion alongside another plug-in. OpenShelf requests approval on every launch and uses macOS Launch Services. Only run trusted software. Separate processes do not sandbox companion apps or enforce manifest permissions.
 
 The current scope excludes accounts. Major gaps include media and system HUDs, lock screen widgets, cloud and local transfer services, advanced clipboard formats and many third-party integrations. No Droppy binaries or assets are included.
 

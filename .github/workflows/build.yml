@@ -12,6 +12,8 @@ jobs:
       - if: runner.os == 'macOS'
         run: ./build.sh
       - if: runner.os == 'macOS'
+        run: ./Examples/Clock/build.sh
+      - if: runner.os == 'macOS'
         run: ditto -c -k --keepParent .build/OpenShelf.app OpenShelf.zip
       - if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4

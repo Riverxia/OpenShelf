@@ -6,19 +6,30 @@ import Vision
 extension Model {
   func apply(_ prefs: Preferences) {
     let defaults = UserDefaults.standard
-    if let flag = prefs.autoRemove { defaults.set(flag, forKey: "autoRemove") }
-    if let flag = prefs.protectOriginals { defaults.set(flag, forKey: "protectOriginals") }
-    if let flag = prefs.clipboardRejectDuplicates {
-      defaults.set(flag, forKey: "clipboardRejectDuplicates")
-    }
-    if let count = prefs.clipboardHistoryLimit {
-      defaults.set(min(500, max(1, count)), forKey: "clipboardHistoryLimit")
+    if let data = try? JSONEncoder().encode(prefs),
+      let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    {
+      for (key, value) in dict where key != "clipboardEnabled" { defaults.set(value, forKey: key) }
     }
     if prefs.clipboardEnabled == false {
       defaults.set(false, forKey: "clipboardEnabled")
       history = History()
     }
     error = "Imported supported values. Clipboard capture requires manual opt-in."
+  }
+
+  func exportSettings() {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = "OpenShelf.json"
+    panel.allowedContentTypes = [.json]
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    do {
+      let values = UserDefaults.standard.dictionaryRepresentation().filter {
+        Preferences.keys.contains($0.key)
+      }
+      try JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys])
+        .write(to: url, options: .atomic)
+    } catch { self.error = error.localizedDescription }
   }
 
   func readInstalledSettings() {

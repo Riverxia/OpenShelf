@@ -24,10 +24,66 @@ final class Panel: NSPanel {
   var basket: Panel?
   var shake = Shake()
   var monitor: Any?
+  var hoverTimer: Timer?
+  var entered: Date?
+  var outside: Date?
+  var basketOutside: Date?
+  var hoverOpened = false
+
+  func hoverTick() {
+    let defaults = UserDefaults.standard
+    let point = NSEvent.mouseLocation
+    let now = Date()
+    guard NSEvent.pressedMouseButtons == 0, NSApp.modalWindow == nil else {
+      outside = nil
+      basketOutside = nil
+      return
+    }
+    let edge = NSScreen.screens.contains {
+      $0.frame.contains(point) && abs($0.frame.midX - point.x) < 115 && $0.frame.maxY - point.y < 7
+    }
+    if edge && defaults.bool(forKey: "showOnHover") && defaults.bool(forKey: "shelfEnabled")
+      && shelf?.isVisible != true
+    {
+      entered = entered ?? now
+      if now.timeIntervalSince(entered ?? now) >= defaults.double(forKey: "showOnHoverDelay") {
+        show(activate: false)
+        hoverOpened = true
+        if defaults.bool(forKey: "enableHoverHaptic") {
+          NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+      }
+    } else {
+      entered = nil
+    }
+    if let panel = shelf, hoverOpened, !edge, !panel.frame.contains(point), !panel.isKey {
+      outside = outside ?? now
+      if now.timeIntervalSince(outside ?? now) >= defaults.double(forKey: "autoCollapseDelay") {
+        panel.orderOut(nil)
+        hoverOpened = false
+      }
+    } else {
+      outside = nil
+    }
+    let delay = defaults.double(forKey: "basketAutoHideDelay")
+    if delay > 0, let panel = basket, panel.isVisible, !panel.frame.contains(point), !panel.isKey {
+      basketOutside = basketOutside ?? now
+      if now.timeIntervalSince(basketOutside ?? now) >= delay { panel.orderOut(nil) }
+    } else {
+      basketOutside = nil
+    }
+  }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.setActivationPolicy(.accessory)
-    show()
+    UserDefaults.standard.register(defaults: [
+      "shelfEnabled": true, "showOnHover": true, "showOnHoverDelay": 0.3, "autoCollapseDelay": 0.8,
+      "protectOriginals": true, "clipboardHistoryLimit": 50, "clipboardRejectDuplicates": true,
+    ])
+    hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
+      Task { @MainActor in self?.hoverTick() }
+    }
+    if UserDefaults.standard.bool(forKey: "shelfEnabled") { show() }
     monitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
       let point = NSEvent.mouseLocation
       guard let self, NSPasteboard(name: .drag).types?.contains(.fileURL) == true else { return }
@@ -35,7 +91,8 @@ final class Panel: NSPanel {
         self.show(basket: true, activate: false)
         self.basket?.setFrameTopLeftPoint(NSPoint(x: point.x - 180, y: point.y + 100))
       }
-      guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
+      guard UserDefaults.standard.bool(forKey: "shelfEnabled"),
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
         abs(point.x - screen.frame.midX) < 140, point.y >= screen.frame.maxY - 10
       else { return }
       self.show(activate: false)
@@ -43,6 +100,7 @@ final class Panel: NSPanel {
   }
 
   func show(basket floating: Bool = false, activate: Bool = true) {
+    if !floating { hoverOpened = false }
     let panel =
       (floating ? basket : shelf)
       ?? Panel(
@@ -85,6 +143,7 @@ final class Panel: NSPanel {
 }
 
 @MainActor final class Model: ObservableObject {
+  @Published var running: [String: NSRunningApplication] = [:]
   @Published var page = 0
   @Published var error: String?
   @Published var history = History()
@@ -115,6 +174,7 @@ final class Panel: NSPanel {
   }
 
   func tick() {
+    for (id, app) in running where app.isTerminated { running.removeValue(forKey: id) }
     if let end, end <= Date() {
       self.end = nil
       NSSound.beep()

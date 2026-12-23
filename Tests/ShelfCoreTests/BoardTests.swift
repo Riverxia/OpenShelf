@@ -67,3 +67,45 @@ extension BoardTests {
     XCTAssertEqual(clips.items, ["new", "new"])
   }
 }
+
+extension BoardTests {
+  func testWrappedPreferences() throws {
+    let inner = try PropertyListSerialization.data(
+      fromPropertyList: [
+        "showOnHover": true, "showOnHoverDelay": 0.4, "basketAutoHideDelay": -1,
+        "clipboardHistoryLimit": 5000, "protectOriginals": "invalid",
+      ], format: .binary, options: 0)
+    let data = try JSONSerialization.data(withJSONObject: [
+      "bundleIdentifier": "iordv.Droppy", "payload": inner.base64EncodedString(),
+    ])
+    let settings = try Preferences.read(data)
+    XCTAssertEqual(settings.showOnHover, true)
+    XCTAssertEqual(settings.showOnHoverDelay, 0.4)
+    XCTAssertEqual(settings.basketAutoHideDelay, 0)
+    XCTAssertNil(settings.protectOriginals)
+    XCTAssertEqual(settings.clipboardHistoryLimit, 500)
+    XCTAssertThrowsError(
+      try Preferences.read(Data(#"{"bundleIdentifier":"other","autoRemove":true}"#.utf8)))
+  }
+
+  func testExtensionSource() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString + ".droplet")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let apps = root.appendingPathComponent("Contents/Applications")
+    try FileManager.default.createDirectory(at: apps, withIntermediateDirectories: true)
+    try Data(
+      #"{"id":"org.example.test","name":"Sample","version":"1.0.0","source":{"url":"https://example.org"}}"#
+        .utf8
+    ).write(to: root.appendingPathComponent("droplet.json"))
+    let item = try Droplet.read(root)
+    XCTAssertEqual(item.source?.path, root.path)
+    XCTAssertNil(item.companion)
+    let app = apps.appendingPathComponent("OpenShelf.app")
+    try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+    XCTAssertNotNil(item.companion)
+    try FileManager.default.removeItem(at: app)
+    try FileManager.default.createSymbolicLink(at: app, withDestinationURL: root)
+    XCTAssertNil(item.companion)
+  }
+}

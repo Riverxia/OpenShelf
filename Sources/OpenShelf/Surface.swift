@@ -14,6 +14,13 @@ struct Surface: View {
   @AppStorage("autoRemove") var remove = false
   @AppStorage("protectOriginals") var protect = true
 
+  @AppStorage("shelfEnabled") var enabled = true
+  @AppStorage("showOnHover") var hover = true
+  @AppStorage("showOnHoverDelay") var hoverDelay = 0.3
+  @AppStorage("autoCollapseDelay") var collapse = 0.8
+  @AppStorage("basketAutoHideDelay") var hideBasket = 0.0
+  @AppStorage("enableHoverHaptic") var haptic = false
+
   var body: some View {
     VStack(spacing: 12) {
       if floating {
@@ -34,7 +41,7 @@ struct Surface: View {
         case 1: clips
         case 2: TextEditor(text: $model.board.notes).font(.body).padding(6)
         case 3: focus
-        case 4: droplets
+        case 4: ExtensionLibrary(model: model) { choose(manifest: true) }
         default: settings
         }
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -202,29 +209,21 @@ struct Surface: View {
     }
   }
 
-  var droplets: some View {
-    VStack {
-      HStack {
-        Text("Manifest library · Plug-ins do not run here")
-        Spacer()
-        Button("Import…") { choose(manifest: true) }
-      }
-      List(model.board.droplets) { item in
-        HStack {
-          VStack(alignment: .leading) {
-            Text(item.name + "  " + item.version).bold()
-            Text(item.summary ?? item.id)
-            Text(item.capabilities?.joined(separator: ", ") ?? "").foregroundStyle(.secondary)
-          }
-          Spacer()
-          Button("Remove") { model.board.droplets.removeAll { $0.id == item.id } }
-        }
-      }
-    }
-  }
-
   var settings: some View {
     Form {
+      Section("Top edge") {
+        Toggle("Enable automatic shelf", isOn: $enabled)
+        Toggle("Open on hover", isOn: $hover)
+        Toggle("Haptic feedback", isOn: $haptic)
+        Stepper(
+          "Hover · \(hoverDelay, specifier: "%.1f") s", value: $hoverDelay, in: 0...120, step: 0.1)
+        Stepper(
+          "Collapse · \(collapse, specifier: "%.1f") s", value: $collapse, in: 0...120, step: 0.1)
+        Stepper(
+          "Basket hide · \(hideBasket, specifier: "%.1f") s (0 keeps open)", value: $hideBasket,
+          in: 0...120, step: 0.5)
+      }
+      Button("Export OpenShelf preferences…") { model.exportSettings() }
       Toggle("Remove after successful drag", isOn: $remove)
       Toggle("Offer copies only", isOn: $protect)
       Toggle("Skip duplicate clips", isOn: $unique)
