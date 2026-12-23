@@ -17,6 +17,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSAppleEventsUsageDescription</key><string>Control playback and show the current track in your selected music player.</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST

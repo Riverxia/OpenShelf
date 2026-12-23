@@ -28,7 +28,9 @@ struct Surface: View {
       } else {
         Picker("", selection: $model.page) {
           ForEach(
-            Array(["Shelf", "Clipboard", "Notes", "Focus", "Droplets", "Settings"].enumerated()),
+            Array(
+              ["Shelf", "Clipboard", "Notes", "Focus", "Droplets", "Settings", "Control"]
+                .enumerated()),
             id: \.offset
           ) {
             Text($0.element).tag($0.offset)
@@ -42,6 +44,7 @@ struct Surface: View {
         case 2: TextEditor(text: $model.board.notes).font(.body).padding(6)
         case 3: focus
         case 4: ExtensionLibrary(model: model) { choose(manifest: true) }
+        case 6: Dashboard(model: model)
         default: settings
         }
       }.frame(maxWidth: .infinity, maxHeight: .infinity)

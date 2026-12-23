@@ -56,7 +56,7 @@ final class Panel: NSPanel {
     } else {
       entered = nil
     }
-    if let panel = shelf, hoverOpened, !edge, !panel.frame.contains(point), !panel.isKey {
+    if let panel = shelf, hoverOpened, !edge, !panel.frame.contains(point), !panel.isKeyWindow {
       outside = outside ?? now
       if now.timeIntervalSince(outside ?? now) >= defaults.double(forKey: "autoCollapseDelay") {
         panel.orderOut(nil)
@@ -66,7 +66,9 @@ final class Panel: NSPanel {
       outside = nil
     }
     let delay = defaults.double(forKey: "basketAutoHideDelay")
-    if delay > 0, let panel = basket, panel.isVisible, !panel.frame.contains(point), !panel.isKey {
+    if delay > 0, let panel = basket, panel.isVisible, !panel.frame.contains(point),
+      !panel.isKeyWindow
+    {
       basketOutside = basketOutside ?? now
       if now.timeIntervalSince(basketOutside ?? now) >= delay { panel.orderOut(nil) }
     } else {
