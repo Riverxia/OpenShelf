@@ -20,6 +20,6 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/OpenShelf"
+lipo "$app/Contents/MacOS/OpenShelf" -verify_arch arm64 x86_64
 codesign --force --sign - "$app"
 codesign --verify "$app"
