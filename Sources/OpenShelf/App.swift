@@ -11,7 +11,7 @@ struct ShelfApp: App {
         delegate.model.page = 0
         delegate.show()
       }
-      Button("Launcher   ⇧⌥⌘Space") { delegate.launcher() }
+      Button("Fransearch   ⇧⌥⌘Space") { delegate.launcher() }
       Button("Floating Basket") { delegate.show(basket: true) }
       Button("Quit OpenShelf") { NSApp.terminate(nil) }
     }

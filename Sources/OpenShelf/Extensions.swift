@@ -2,19 +2,6 @@ import ShelfCore
 import SwiftUI
 
 extension Model {
-  func openDroppy(_ item: Droplet) {
-    guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "iordv.Droppy"),
-      item.id.range(of: "^[A-Za-z0-9._-]+$", options: .regularExpression) != nil,
-      let link = URL(string: "droppy://droplet/" + item.id)
-    else {
-      error = "Install Droppy and check the Droplet identifier."
-      return
-    }
-    NSWorkspace.shared.open([link], withApplicationAt: app, configuration: .init()) { _, failure in
-      if let failure { Task { @MainActor in self.error = failure.localizedDescription } }
-    }
-  }
-
   func launch(_ item: Droplet) {
     do {
       guard let folder = item.source, let app = item.companion,
@@ -78,7 +65,7 @@ struct ExtensionLibrary: View {
             } else if item.companion != nil {
               Button("Run") { model.launch(item) }.buttonStyle(.borderedProminent)
             } else {
-              Button("Open in Droppy") { model.openDroppy(item) }
+              Text("Manifest only").font(.caption).foregroundStyle(.secondary)
             }
             Menu {
               if let url = item.source {

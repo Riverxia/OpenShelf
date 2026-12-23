@@ -12,6 +12,7 @@ public struct Todo: Identifiable, Codable {
 
 public struct Board: Codable {
   public var files: [URL] = []
+  public var library: [LauncherEntry]?
   public var droplets: [Droplet] = []
   public var notes = ""
   public var tasks: [Todo] = []

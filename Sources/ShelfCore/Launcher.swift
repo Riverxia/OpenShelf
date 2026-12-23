@@ -1,6 +1,6 @@
 import Foundation
 
-public struct LauncherEntry: Decodable {
+public struct LauncherEntry: Codable {
   public let name: String
   public let keyword: String?
   public let link: String?
@@ -33,16 +33,6 @@ public struct LauncherEntry: Decodable {
     return url
   }
 
-  public static func thunderstorm(_ text: String) -> URL? {
-    var components = URLComponents()
-    components.scheme = "droppy"
-    components.host = "thunderstorm"
-    if !text.isEmpty {
-      components.path = "/search"
-      components.queryItems = [URLQueryItem(name: "query", value: text)]
-    }
-    return components.url
-  }
 }
 
 extension LauncherEntry {
@@ -101,5 +91,17 @@ extension LauncherEntry {
       output = (output as NSString).replacingCharacters(in: range, with: value)
     }
     return output
+  }
+}
+
+extension LauncherEntry {
+  public init(name: String, keyword: String, content: String, isLink: Bool) {
+    self.name = name
+    self.keyword = keyword
+    link = isLink ? content : nil
+    text = isLink ? nil : content
+    isActive = true
+    isEnabled = true
+    confirmsBeforeInserting = false
   }
 }

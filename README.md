@@ -29,7 +29,7 @@ Settings can read the installed `iordv.Droppy` preferences domain or a JSON or p
 
 ## Native extensions
 
-Import a .droplet folder or droplet.json from the Droplets tab. The library stores the local path and metadata. Importing never starts an executable. **Open in Droppy** asks the installed Droppy app to open the corresponding Droplet page using its URL scheme. Install and enable DroppyKit plug-ins in Droppy. OpenShelf cannot independently load unmodified DroppyKit binaries.
+Import a .droplet folder or droplet.json from the Droplets tab. The library stores the local path and metadata. Importing never starts an executable. Bundles without a native companion appear as manifest only. OpenShelf cannot independently load unmodified DroppyKit binaries.
 
 For independent native execution, run `./Examples/Clock/build.sh` on macOS and import `.build/Clock.droplet`. Choose Run to launch the interactive world clock. Show and Quit manage the separate process.
 
@@ -45,10 +45,17 @@ Use disposable files to check Finder drag and drop on both architectures. Verify
 
 Apache-2.0. See [LICENSE](LICENSE).
 
-## Thunderstorm and Control
+## Fransearch
 
-Open Search with Shift–Option–Command–Space or the menu bar. The local launcher searches installed apps, shelf items and OpenShelf pages. It also reads enabled entries in `~/Library/Application Support/Droppy/Thunderstorm/quicklinks.json` and `snippets.json` without modifying those files. Use the ellipsis menu to select a different folder for this session. Type a keyword followed by an argument. Quicklinks support HTTP(S) and named and unnamed arguments, option lists, defaults, dates, times and UUIDs. Snippets copy plain text. Advanced templates, global snippet expansion and Raycast extensions need the full launcher.
+Press Shift–Option–Command–Space, select Fransearch in the menu bar or use the shelf tab. Fransearch runs inside OpenShelf. No Droppy installation, account or SDK is required.
 
-The Thunderstorm button sends the current query to Droppy via its search URL scheme. This requires an installed version with Thunderstorm. No Thunderstorm source is bundled. See the [upstream snapshot](https://gitlab.com/droppyformac1/thunderstorm).
+- Search applications, shelf files, tasks, notes, enabled clipboard history, extensions and commands. Type at least three characters to search Spotlight-indexed files in your home directory. File results reveal the item in Finder.
+- Try `(4+5)*3`, `5 mi to km` or `22 c to f`. Press Return on the result to copy it.
+- Use Library to create, edit and delete local snippets and HTTP(S) quicklinks. For a search link, use a keyword such as `docs` and a URL such as `https://example.org/?q={argument}`. Then search for `docs Swift`. Named arguments can have defaults and option lists. Date, time and UUID tokens are supported.
+- Optionally use the ellipsis menu to import a folder containing Thunderstorm-format snippets.json and quicklinks.json. Enabled entries are copied into the local board in plain text. Imported data can be used after removing the original files. Avoid storing secrets. Global snippet expansion, Raycast extensions and advanced templates are still missing.
+
+Fransearch is independently implemented. The [Thunderstorm snapshot](https://gitlab.com/droppyformac1/thunderstorm) informed file compatibility. No upstream source is bundled.
+
+## Control
 
 Control shows free disk space and a clock, with system volume, emoji, capture and focus actions. Connect to a running Music or Spotify player to request playback control through macOS Automation.

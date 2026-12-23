@@ -30,11 +30,13 @@ import SwiftUI
   }
 }
 
-struct Launcher: View {
+struct Fransearch: View {
   @ObservedObject var model: Model
   @State private var query = ""
   @State private var apps: [URL] = []
-  @State private var entries: [LauncherEntry] = []
+  @StateObject private var index = FileMatches()
+  @State private var editor = false
+  var entries: [LauncherEntry] { model.board.library ?? [] }
   @State private var selection = 0
   @FocusState private var focused: Bool
 
@@ -46,24 +48,21 @@ struct Launcher: View {
   }
 
   func load(_ folder: URL) {
-    entries = []
+    var imported = entries
     for name in ["snippets.json", "quicklinks.json"] {
       let url = folder.appendingPathComponent(name)
       guard FileManager.default.fileExists(atPath: url.path) else { continue }
-      do { entries += try LauncherEntry.read(url) } catch { model.error = "Cannot read " + name }
+      do {
+        for item in try LauncherEntry.read(url) {
+          if !imported.contains(where: {
+            $0.name == item.name && $0.text == item.text && $0.link == item.link
+          }) {
+            imported.append(item)
+          }
+        }
+      } catch { model.error = "Cannot read " + name }
     }
-  }
-
-  func forward() {
-    guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "iordv.Droppy"),
-      let link = LauncherEntry.thunderstorm(query)
-    else {
-      model.error = "Install Droppy to open the full Thunderstorm launcher."
-      return
-    }
-    NSWorkspace.shared.open([link], withApplicationAt: app, configuration: .init()) { _, failure in
-      if let failure { Task { @MainActor in model.error = failure.localizedDescription } }
-    }
+    model.board.library = imported
   }
 
   func prompt(_ name: String, _ fallback: String, _ choices: [String]) -> String? {
@@ -106,7 +105,7 @@ struct Launcher: View {
       alert.addButton(withTitle: "Cancel")
       if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
     } else {
-      model.error = "Open this link in Thunderstorm for advanced placeholders or schemes."
+      model.error = "This quicklink was canceled or uses an unsupported URL or placeholder."
     }
   }
 
@@ -125,10 +124,11 @@ struct Launcher: View {
       found.append(
         Result(name: name, kind: "OpenShelf", symbol: "rectangle.grid.2x2") { model.page = i })
     }
-    for url in apps + model.board.files {
+    let appPaths = Set(apps)
+    for url in apps + model.board.files + index.files {
       let name = url.deletingPathExtension().lastPathComponent
-      guard query.isEmpty || name.localizedCaseInsensitiveContains(query) else { continue }
-      let isApp = url.pathExtension == "app"
+      guard FransearchEngine.score(url.lastPathComponent, query) > 0 else { continue }
+      let isApp = appPaths.contains(url)
       found.append(
         Result(
           name: name, kind: isApp ? "Application" : "Reveal file", symbol: isApp ? "app" : "doc"
@@ -140,24 +140,82 @@ struct Launcher: View {
           }
         })
     }
-    found.append(
-      Result(name: "Open Thunderstorm", kind: "Droppy", symbol: "bolt.fill") { forward() })
+    if !query.isEmpty {
+      for clip in model.history.items where clip.localizedCaseInsensitiveContains(query) {
+        found.append(
+          Result(name: String(clip.prefix(70)), kind: "Copy clip", symbol: "clipboard") {
+            copy(clip)
+          })
+      }
+      for task in model.board.tasks where task.title.localizedCaseInsensitiveContains(query) {
+        found.append(
+          Result(name: task.title, kind: "Task", symbol: "checkmark.circle") { model.page = 3 })
+      }
+      if model.board.notes.localizedCaseInsensitiveContains(query) {
+        found.append(
+          Result(name: "Matching note", kind: "Notes", symbol: "note.text") { model.page = 2 })
+      }
+    }
+    for item in model.board.droplets where FransearchEngine.score(item.name, query) > 0 {
+      found.append(
+        Result(name: item.name, kind: "Extension", symbol: "puzzlepiece.extension") {
+          model.page = 4
+        })
+    }
+    let commands: [(String, () -> Void)] = [
+      ("Capture area", { model.captureArea() }),
+      ("Emoji and symbols", { NSApp.orderFrontCharacterPalette(nil) }),
+      (
+        "Start focus timer",
+        {
+          model.end = Date().addingTimeInterval(1500)
+          model.page = 3
+        }
+      ),
+      (
+        "System Settings",
+        {
+          NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
+        }
+      ),
+    ]
+    for (name, run) in commands where FransearchEngine.score(name, query) > 0 {
+      found.append(Result(name: name, kind: "Command", symbol: "bolt", run: run))
+    }
+    if !query.isEmpty {
+      found.sort { FransearchEngine.score($0.name, query) > FransearchEngine.score($1.name, query) }
+    }
+    if let answer = FransearchEngine.answer(query) {
+      found.insert(
+        Result(name: answer, kind: "Copy result", symbol: "equal.circle") { copy(answer) }, at: 0)
+    }
     return found
+  }
+
+  func copy(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+    model.error = "Copied"
   }
 
   var body: some View {
     let rows = results
     VStack {
       HStack {
-        Image(systemName: "magnifyingglass")
-        TextField("Apps, shelf files, snippets and quicklinks", text: $query).textFieldStyle(.plain)
-          .focused($focused).onSubmit {
-            if rows.indices.contains(selection) { rows[selection].run() }
-          }
-          .onChange(of: query) { _ in selection = 0 }
-        Button("Thunderstorm") { forward() }
+        Image(systemName: "bolt.fill").foregroundStyle(.yellow)
+        TextField("Fransearch · Apps, files, actions, calculations", text: $query).textFieldStyle(
+          .plain
+        )
+        .focused($focused).onSubmit {
+          if rows.indices.contains(selection) { rows[selection].run() }
+        }
+        .onChange(of: query) { value in
+          selection = 0
+          index.update(value)
+        }
+        Button("Library") { editor = true }
         Menu {
-          Button("Choose Thunderstorm folder…") {
+          Button("Import quicklinks and snippets…") {
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
@@ -189,17 +247,16 @@ struct Launcher: View {
           }
         }.onChange(of: selection) { proxy.scrollTo($0) }
       }
-      Text("\(entries.count) Thunderstorm entries · ↑ ↓ Select   ↩ Open").font(.caption)
+      Text("\(entries.count) library entries · ↑ ↓ Select   ↩ Open").font(.caption)
         .foregroundStyle(.secondary)
     }.onMoveCommand { direction in
-      if direction == .down { selection = min(rows.count - 1, selection + 1) }
+      if direction == .down { selection = max(0, min(rows.count - 1, selection + 1)) }
       if direction == .up { selection = max(0, selection - 1) }
-    }.onAppear {
+    }.sheet(isPresented: $editor) {
+      LibraryEditor(items: Binding(get: { entries }, set: { model.board.library = $0 }))
+    }.onDisappear { index.stop() }.onAppear {
       focused = true
       let fm = FileManager.default
-      load(
-        fm.homeDirectoryForCurrentUser.appendingPathComponent(
-          "Library/Application Support/Droppy/Thunderstorm"))
       let roots = [
         "/Applications", "/System/Applications", "/System/Applications/Utilities",
         fm.homeDirectoryForCurrentUser.path + "/Applications",

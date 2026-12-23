@@ -124,8 +124,6 @@ extension BoardTests {
     XCTAssertEqual(rows[0].destination("a&b")?.absoluteString, "https://example.org/search?q=a%26b")
     XCTAssertEqual(rows[1].text, "Hello")
     XCTAssertNil(rows[2].destination(""))
-    XCTAssertEqual(
-      LauncherEntry.thunderstorm("a&b")?.absoluteString, "droppy://thunderstorm/search?query=a%26b")
   }
 }
 
@@ -145,5 +143,23 @@ extension BoardTests {
     XCTAssertEqual(count, 1)
     XCTAssertEqual(value, "fr fr hello")
     XCTAssertNil(item.expand("hi") { _, _, _ in nil })
+  }
+}
+
+extension BoardTests {
+  func testFransearch() throws {
+    XCTAssertEqual(FransearchEngine.answer("2*(3+4)-3/2"), "12.5")
+    XCTAssertEqual(FransearchEngine.answer("1 mi to km"), "1.609344 km")
+    XCTAssertEqual(FransearchEngine.answer("32 f to c"), "0 °C")
+    XCTAssertNil(FransearchEngine.answer("5/0"))
+    XCTAssertNil(FransearchEngine.answer("1+2abc"))
+    XCTAssertGreaterThan(FransearchEngine.score("Safari", "sfr"), 0)
+    var board = try JSONDecoder().decode(
+      Board.self, from: Data(#"{"files":[],"droplets":[],"notes":"","tasks":[]}"#.utf8))
+    XCTAssertNil(board.library)
+    board.library = [LauncherEntry(name: "Example", keyword: "ex", content: "hi", isLink: false)]
+    XCTAssertEqual(
+      try JSONDecoder().decode(Board.self, from: JSONEncoder().encode(board)).library?.first?.text,
+      "hi")
   }
 }
